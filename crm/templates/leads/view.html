@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% from "_form.html" import sel, badge %}
+{% block title %}{{ lead.customer_name }}{% endblock %}
+{% block content %}
+<div class="actions" style="margin-bottom:14px">
+  <h1 style="margin:0;flex:1">{{ lead.customer_name }} <span class="muted small">{{ lead.lead_no }}</span> {{ badge(lead.stage) }} {{ badge(lead.temperature) }}</h1>
+  <a class="btn sec" href="{{ url_for('leads.edit_lead', lead_id=lead.id) }}">Edit</a>
+  <a class="btn green" href="{{ url_for('bookings.new_booking', lead_id=lead.id) }}">Create PBO</a>
+  {% if g.user.role=='admin' %}<form method="post" action="{{ url_for('leads.delete_lead', lead_id=lead.id) }}" onsubmit="return confirm('Delete this lead and its follow-ups?')">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn red">Delete</button></form>{% endif %}
+</div>
+{% if dups %}<div class="dup"><b>Other inquiries from this number:</b>
+  {% for d in dups %}<a href="{{ url_for('leads.view_lead', lead_id=d.id) }}">{{ d.lead_no }}</a> ({{ d.inquiry_date|d }}, {{ d.vehicle or '' }}, {{ d.stage }}){{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+<div class="grid g2">
+<div>
+  <div class="box"><div class="hd"><h2>Log a follow-up</h2></div>
+  <form class="bd grid" method="post" action="{{ url_for('leads.add_followup', lead_id=lead.id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="grid g2">
+      <div class="field"><label>Date</label><input type="date" name="fu_date" value="{{ today }}"></div>
+      <div class="field"><label>How</label>{{ sel('channel', channels, 'Call', blank=None) }}</div>
+    </div>
+    <div class="field"><label>What did the customer say? <span class="req">*</span></label><textarea name="note" required placeholder="e.g. Will visit on Monday with family"></textarea></div>
+    <div class="grid g2">
+      <div class="field"><label>Status</label>{{ sel('stage', stages, lead.stage, blank=None) }}</div>
+      <div class="field"><label>Hot / Warm / Cold</label>{{ sel('temperature', temps, lead.temperature) }}</div>
+      <div class="field" id="lostwrap"><label>Lost reason</label>{{ sel('lost_reason', lost_reasons, lead.lost_reason) }}</div>
+      <div class="field"><label>Next follow-up</label><input type="date" name="next_followup" value="{{ next3 }}"></div>
+    </div>
+    <div><button class="btn">Save follow-up</button></div>
+  </form></div>
+  <div class="box"><div class="hd"><h2>History</h2><span class="muted small">{{ fus|length }} follow-up(s)</span></div><div class="bd">
+    <ul class="tl">{% for f in fus %}<li><div>{{ f.note }}</div><div class="meta">{{ f.fu_date|d }} · {{ f.channel or '' }} · {{ f.by_name or 'imported' }}</div></li>
+    {% else %}<li class="muted">No follow-ups yet.</li>{% endfor %}</ul></div></div>
+</div>
+<div>
+  <div class="box"><div class="hd"><h2>Customer & inquiry</h2></div><div class="bd">
+    <dl class="kv">
+      <dt>Mobile</dt><dd><a href="tel:{{ lead.phone1 }}">{{ lead.phone1 }}</a> · <a href="https://wa.me/92{{ lead.phone1[1:] }}" target="_blank" rel="noopener">WhatsApp</a></dd>
+      {% if lead.phone2 %}<dt>Phone 2</dt><dd>{{ lead.phone2 }}</dd>{% endif %}
+      <dt>Customer type</dt><dd>{{ lead.customer_type or '—' }}</dd>
+      <dt>City</dt><dd>{{ lead.city or '—' }}</dd>
+      <dt>Email</dt><dd>{{ lead.email or '—' }}</dd>
+      <dt>Vehicle</dt><dd>{{ lead.vehicle or '—' }}</dd>
+      <dt>Source</dt><dd>{{ lead.sources or '—' }}</dd>
+      <dt>Campaign</dt><dd>{{ lead.campaign or '—' }}</dd>
+      <dt>Mode of payment</dt><dd>{{ lead.payment_mode or '—' }}</dd>
+      <dt>Purchase plan</dt><dd>{{ lead.purchase_plan or '—' }}</dd>
+      <dt>Inquiry date</dt><dd>{{ lead.inquiry_date|d }}</dd>
+      <dt>Next follow-up</dt><dd>{{ lead.next_followup|d or '—' }}</dd>
+      <dt>Sales person</dt><dd>{{ lead.agent or 'Unassigned' }}</dd>
+      {% if lead.lost_reason %}<dt>Lost reason</dt><dd>{{ lead.lost_reason }}</dd>{% endif %}
+      <dt>Profession</dt><dd>{{ lead.profession or '—' }} {{ ('· ' ~ lead.nature_of_work) if lead.nature_of_work }}</dd>
+      <dt>Existing vehicle</dt><dd>{{ lead.existing_vehicle or '—' }}</dd>
+      <dt>Competitor vehicle</dt><dd>{{ lead.competitor_vehicle or '—' }}</dd>
+      <dt>Test drive</dt><dd>{{ ('Yes ' ~ (lead.test_drive_date|d)) if lead.test_drive else 'No' }}</dd>
+      {% if lead.dms_inquiry_no %}<dt>DMS inquiry #</dt><dd>{{ lead.dms_inquiry_no }}</dd>{% endif %}
+      {% if lead.status_remarks %}<dt>Status remarks</dt><dd>{{ lead.status_remarks }}</dd>{% endif %}
+      {% if lead.remarks %}<dt>Remarks</dt><dd style="white-space:pre-line">{{ lead.remarks }}</dd>{% endif %}
+    </dl></div></div>
+  {% if bookings %}<div class="box"><div class="hd"><h2>Bookings</h2></div><div class="bd flush"><table class="tbl">
+    <tr><th>PBO #</th><th>Date</th><th>Vehicle</th><th>Status</th></tr>
+    {% for b in bookings %}<tr><td><a href="{{ url_for('bookings.edit_booking', bid=b.id) }}">{{ b.pbo_no }}</a></td><td>{{ b.booking_date|d }}</td><td>{{ b.vehicle }}</td><td>{{ badge(b.status) }}{% if b.delivered %} <span class="badge b-Matured">Delivered</span>{% endif %}</td></tr>{% endfor %}
+  </table></div></div>{% endif %}
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(function(){const s=document.getElementById('stage'),w=document.getElementById('lostwrap');function u(){w.style.display=s.value==='Lost'?'':'none'}s.addEventListener('change',u);u();})();
+</script>{% endblock %}

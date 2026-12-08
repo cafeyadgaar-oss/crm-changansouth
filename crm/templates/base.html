@@ -1,0 +1,52 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CRM{% endblock %} · {{ dealer_name }} CRM</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><div style="text-align:center">CS-CRM<small>{{ dealer_name }}</small></div></div>
+  {% set ep = request.endpoint or '' %}
+  <nav><ul class="nav">
+    <li><a href="{{ url_for('dash.dashboard') }}" class="{{ 'on' if ep=='dash.dashboard' }}">{{ icon('dash') }} Dashboard</a></li>
+    <li class="sec">Pre-sales</li>
+    <li><a href="{{ url_for('leads.new_lead') }}" class="{{ 'on' if ep=='leads.new_lead' }}">{{ icon('plus') }} New Lead</a></li>
+    <li><a href="{{ url_for('leads.list_leads') }}" class="{{ 'on' if ep in ('leads.list_leads','leads.view_lead','leads.edit_lead') }}">{{ icon('users') }} Leads</a></li>
+    <li><a href="{{ url_for('leads.queue') }}" class="{{ 'on' if ep=='leads.queue' }}">{{ icon('bell') }} Follow-ups</a></li>
+    <li class="sec">Sales</li>
+    <li><a href="{{ url_for('bookings.list_bookings') }}" class="{{ 'on' if ep in ('bookings.list_bookings','bookings.new_booking','bookings.edit_booking') }}">{{ icon('file') }} PBO / Bookings</a></li>
+    <li><a href="{{ url_for('bookings.deliveries') }}" class="{{ 'on' if ep=='bookings.deliveries' }}">{{ icon('car') }} Deliveries</a></li>
+    <li><a href="{{ url_for('reports.reports') }}" class="{{ 'on' if ep=='reports.reports' }}">{{ icon('chart') }} Reports</a></li>
+    {% if is_manager() %}
+    <li class="sec">Manage</li>
+    <li><a href="{{ url_for('dash.targets') }}" class="{{ 'on' if ep=='dash.targets' }}">{{ icon('target') }} Targets</a></li>
+    {% endif %}
+    {% if g.user.role == 'admin' %}
+    <li><a href="{{ url_for('admin.users') }}" class="{{ 'on' if ep=='admin.users' }}">{{ icon('user') }} Users</a></li>
+    <li><a href="{{ url_for('admin.lists') }}" class="{{ 'on' if ep=='admin.lists' }}">{{ icon('list') }} Dropdown Lists</a></li>
+    <li><a href="{{ url_for('admin.activity') }}" class="{{ 'on' if ep=='admin.activity' }}">{{ icon('log') }} Activity Log</a></li>
+    {% endif %}
+  </ul></nav>
+  <div class="foot">Copyright © 2026<br><b>{{ dealer_name }}</b></div>
+</aside>
+<div class="main">
+  <header class="top">
+    <button class="burger" type="button" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">☰</button>
+    <form class="search" action="{{ url_for('leads.list_leads') }}"><input type="search" name="q" placeholder="Search by name / phone / lead #" value="{{ request.args.get('q','') if ep=='leads.list_leads' }}"></form>
+    <div class="grow"></div>
+    <span class="who"><span class="who-name">Welcome, <b>{{ g.user.full_name }}</b></span> <span class="pill">{{ g.user.role }}</span></span>
+    <a href="{{ url_for('auth.change_password') }}" class="small">Password</a>
+    <a href="{{ url_for('auth.logout') }}" class="small">Logout</a>
+  </header>
+  <main class="content">
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script>window.CSRF="{{ csrf_token() }}";</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

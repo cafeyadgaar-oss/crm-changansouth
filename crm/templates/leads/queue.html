@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "_form.html" import badge %}
+{% block title %}Follow-ups{% endblock %}
+{% block content %}
+<div class="actions" style="margin-bottom:12px"><h1 style="margin:0;flex:1">Follow-ups</h1>
+{% if is_manager() %}<form method="get" class="actions"><select name="agent" onchange="this.form.submit()"><option value="">All sales people</option>
+  {% for a in agents %}<option value="{{ a.id }}" {{ 'selected' if args.agent==a.id|string }}>{{ a.full_name }}</option>{% endfor %}</select></form>{% endif %}</div>
+{% for key, title, cls in [('overdue','Overdue','overdue'),('today','Due today','due-today'),('upcoming','Upcoming','')] %}
+{% set rows = groups[key] %}
+<div class="box"><div class="hd"><h2 class="{{ cls }}">{{ title }}</h2><span class="muted small">{{ rows|length }}{{ '+' if rows|length==300 }} lead(s)</span></div>
+<div class="bd flush scroll"><table class="tbl">
+<thead><tr><th>Follow-up</th><th>Customer</th><th>Phone</th><th>Vehicle</th><th>Status</th><th>Temp</th><th>Last note</th>{% if is_manager() %}<th>Sales person</th>{% endif %}</tr></thead>
+<tbody>{% for r in rows %}
+<tr><td class="nowrap {{ cls }}">{{ r.next_followup|d }}</td>
+<td><a href="{{ url_for('leads.view_lead', lead_id=r.id) }}"><b>{{ r.customer_name }}</b></a><div class="muted small">{{ r.lead_no }}</div></td>
+<td class="nowrap"><a href="tel:{{ r.phone1 }}">{{ r.phone1 }}</a></td><td>{{ r.vehicle or '' }}</td><td>{{ badge(r.stage) }}</td><td>{{ badge(r.temperature) }}</td>
+<td class="small" style="max-width:320px">{{ (r.last_note or '')|truncate(120) }}</td>{% if is_manager() %}<td>{{ r.agent or '—' }}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="8" class="muted" style="text-align:center;padding:18px">Nothing here.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endfor %}
+{% endblock %}

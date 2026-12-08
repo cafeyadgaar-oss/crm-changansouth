@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Dropdown lists{% endblock %}
+{% block content %}
+<h1>Dropdown lists</h1>
+<div class="tabs">{% for k, n in labels.items() %}<a href="{{ url_for('admin.lists', cat=k) }}" class="{{ 'on' if k==cat }}">{{ n }}</a>{% endfor %}</div>
+<div class="grid g2">
+<div class="box"><div class="hd"><h2>{{ labels[cat] }}</h2><span class="muted small">Lower number shows first. Hidden values stay on old records.</span></div>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="cat" value="{{ cat }}"><input type="hidden" name="action" value="sort">
+<table class="tbl"><thead><tr><th>Value</th><th style="width:90px">Order</th><th>Shown</th><th></th></tr></thead><tbody>
+{% for o in rows %}<tr style="{{ 'opacity:.5' if not o.active }}"><td>{{ o.value }}</td><td><input type="number" name="sort_{{ o.id }}" value="{{ o.sort }}"></td>
+<td>{{ 'Yes' if o.active else 'Hidden' }}</td>
+<td><button class="btn sm sec" form="tg{{ o.id }}">{{ 'Hide' if o.active else 'Show' }}</button></td></tr>{% endfor %}
+</tbody></table><div class="bd"><button class="btn sec">Save order</button></div></form>
+{% for o in rows %}<form id="tg{{ o.id }}" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="cat" value="{{ cat }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ o.id }}"></form>{% endfor %}
+</div>
+<div class="box" style="align-self:start"><div class="hd"><h2>Add a value</h2></div>
+<form method="post" class="bd actions"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="cat" value="{{ cat }}"><input type="hidden" name="action" value="add">
+<input type="text" name="value" required placeholder="New {{ labels[cat]|lower }} value" style="flex:1"><button class="btn">Add</button></form></div>
+</div>
+{% endblock %}

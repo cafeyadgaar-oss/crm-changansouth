@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Activity log{% endblock %}
+{% block content %}
+<h1>Activity log <span class="muted small">latest 300</span></h1>
+<div class="box scroll"><table class="tbl"><thead><tr><th>When (UTC)</th><th>User</th><th>Action</th><th>Record</th><th>Detail</th></tr></thead><tbody>
+{% for a in rows %}<tr><td class="nowrap">{{ a.created_at }}</td><td>{{ a.full_name or '—' }}</td><td>{{ a.entity }} · {{ a.action }}</td>
+<td>{% if a.entity=='lead' and a.entity_id and a.action!='delete' %}<a href="{{ url_for('leads.view_lead', lead_id=a.entity_id) }}">lead {{ a.entity_id }}</a>
+{% elif a.entity=='booking' and a.entity_id %}<a href="{{ url_for('bookings.edit_booking', bid=a.entity_id) }}">PBO {{ a.entity_id }}</a>{% else %}{{ a.entity_id or '' }}{% endif %}</td>
+<td class="small">{{ a.detail or '' }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

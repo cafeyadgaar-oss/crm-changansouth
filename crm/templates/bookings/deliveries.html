@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_form.html" import badge %}
+{% block title %}Deliveries{% endblock %}
+{% macro tbl(rows, empty, datecol, datelabel) %}
+<div class="bd flush scroll"><table class="tbl"><thead><tr><th>PBO #</th><th>Customer</th><th>Vehicle</th><th>{{ datelabel }}</th><th>Invoice</th><th>Chassis</th><th>Sales person</th></tr></thead><tbody>
+{% for b in rows %}<tr><td><a href="{{ url_for('bookings.edit_booking', bid=b.id) }}">{{ b.pbo_no }}</a></td><td><b>{{ b.customer_name }}</b><div class="muted small">{{ b.phone or '' }}</div></td>
+<td>{{ b.vehicle }} <span class="muted small">{{ b.variant or '' }} {{ b.color or '' }}</span></td><td>{{ b[datecol]|d }}</td><td>{{ b.invoice_no or '—' }}</td><td>{{ b.chassis_no or '—' }}</td><td>{{ b.salesperson or '—' }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted" style="text-align:center;padding:18px">{{ empty }}</td></tr>{% endfor %}</tbody></table></div>
+{% endmacro %}
+{% block content %}
+<h1>Deliveries</h1>
+<div class="box"><div class="hd"><h2>Released, waiting for delivery</h2><span class="muted small">{{ pending|length }}</span></div>{{ tbl(pending, 'No released vehicles waiting.', 'released_date', 'Released') }}</div>
+<div class="box"><div class="hd"><h2>Unreleased PBOs</h2><span class="muted small">{{ unreleased|length }}</span></div>{{ tbl(unreleased, 'No unreleased PBOs.', 'booking_date', 'Booked') }}</div>
+<div class="box"><div class="hd"><h2>Delivered in</h2><form method="get"><input type="month" name="month" value="{{ month }}" onchange="this.form.submit()"></form><span class="muted small">{{ done|length }}</span></div>{{ tbl(done, 'No deliveries this month.', 'delivery_date', 'Delivered') }}</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% from "_form.html" import sel, badge %}
+{% block title %}{{ b.pbo_no if editing else 'New PBO' }}{% endblock %}
+{% block content %}
+<h1>{% if editing %}PBO {{ b.pbo_no }} {{ badge(b.status) }}{% if b.delivered %} <span class="badge b-Matured">Delivered</span>{% endif %}{% else %}New PBO (Provisional Booking Order){% endif %}</h1>
+{% if lead %}<div class="flash info">Booking for lead <a href="{{ url_for('leads.view_lead', lead_id=lead.id) }}">{{ lead.lead_no }}</a>. Saving it marks the lead as Matured.</div>
+{% elif b.lead_id %}<div class="flash info">From lead <a href="{{ url_for('leads.view_lead', lead_id=b.lead_id) }}">{{ b.lead_no }}</a></div>{% endif %}
+<form method="post" class="box">
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+{% if lead %}<input type="hidden" name="lead_id" value="{{ lead.id }}">{% endif %}
+<div class="bd">
+<h2>Customer & vehicle</h2>
+<div class="grid g4">
+  <div class="field span2"><label><span class="req">*</span>Customer name</label><input type="text" name="customer_name" value="{{ b.customer_name or '' }}" required style="text-transform:uppercase"></div>
+  <div class="field"><label>Mobile</label><input type="text" name="phone" value="{{ b.phone or '' }}"></div>
+  <div class="field"><label>CNIC / NTN</label><input type="text" name="cnic" value="{{ b.cnic or '' }}"></div>
+  <div class="field"><label><span class="req">*</span>Booking date</label><input type="date" name="booking_date" value="{{ b.booking_date or '' }}" required></div>
+  <div class="field"><label><span class="req">*</span>Vehicle</label>{{ sel('vehicle', vehicles, b.vehicle, req=true) }}</div>
+  <div class="field"><label>Variant</label><input type="text" name="variant" value="{{ b.variant or '' }}" placeholder="e.g. Lumiere, Comfort MCA"></div>
+  <div class="field"><label>Colour</label>{{ sel('color', colors, b.color) }}</div>
+</div>
+<h2 style="margin-top:22px">Payment</h2>
+<div class="grid g4">
+  <div class="field"><label>Payment type</label>{{ sel('payment_mode', pay_types, b.payment_mode) }}</div>
+  <div class="field"><label>Bank (if financed)</label>{{ sel('bank_name', banks, b.bank_name) }}</div>
+  <div class="field"><label>Price (PKR)</label><input type="text" name="price" value="{{ b.price|money }}" inputmode="numeric"></div>
+  <div class="field"><label>Amount received (PKR)</label><input type="text" name="amount_received" value="{{ b.amount_received|money }}" inputmode="numeric"></div>
+</div>
+<h2 style="margin-top:22px">Status, invoice & delivery</h2>
+<div class="grid g4">
+  <div class="field"><label>PBO status</label>{{ sel('status', statuses, b.status, blank=None) }}</div>
+  <div class="field"><label>Released date</label><input type="date" name="released_date" value="{{ b.released_date or '' }}"></div>
+  <div class="field"><label>Invoice #</label><input type="text" name="invoice_no" value="{{ b.invoice_no or '' }}"></div>
+  <div class="field"><label>Invoice date</label><input type="date" name="invoice_date" value="{{ b.invoice_date or '' }}"></div>
+  <div class="field"><label>Chassis #</label><input type="text" name="chassis_no" value="{{ b.chassis_no or '' }}"></div>
+  <div class="field"><label>Engine #</label><input type="text" name="engine_no" value="{{ b.engine_no or '' }}"></div>
+  <div class="field"><label>Delivery date</label><input type="date" name="delivery_date" value="{{ b.delivery_date or '' }}"></div>
+  {% if is_manager() %}<div class="field"><label>Sales person</label><select name="salesperson_id"><option value="">—</option>
+    {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id == b.salesperson_id }}>{{ u.full_name }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="field span2"><label>Remarks</label><textarea name="remarks">{{ b.remarks or '' }}</textarea></div>
+</div>
+</div>
+<div class="bd actions" style="border-top:1px solid var(--line)"><button class="btn">{{ 'Save changes' if editing else 'Save PBO' }}</button>
+<a class="btn sec" href="{{ url_for('bookings.list_bookings') }}">Back to list</a></div>
+</form>
+{% endblock %}

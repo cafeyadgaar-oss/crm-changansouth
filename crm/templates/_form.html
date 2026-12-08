@@ -1,0 +1,8 @@
+{% macro sel(name, values, cur, blank='Select', req=false) -%}
+<select name="{{ name }}" id="{{ name }}" {{ 'required' if req }}>
+  {% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+  {% for v in values %}<option {{ 'selected' if v == cur }}>{{ v }}</option>{% endfor %}
+  {% if cur and cur not in values %}<option selected>{{ cur }}</option>{% endif %}
+</select>
+{%- endmacro %}
+{% macro badge(v) -%}{% if v %}<span class="badge b-{{ v|replace(' ','-') }}">{{ v }}</span>{% endif %}{%- endmacro %}

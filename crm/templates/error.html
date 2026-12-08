@@ -1,0 +1,6 @@
+{% extends "base.html" if g.user else "bare.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<h1>{{ code }}</h1>
+<div class="box"><div class="bd"><p>{{ msg }}</p><a class="btn sec" href="{{ url_for('dash.dashboard') }}">Back to dashboard</a></div></div>
+{% endblock %}

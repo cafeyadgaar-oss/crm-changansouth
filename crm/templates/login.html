@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login · {{ dealer_name }} CRM</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body class="login-wrap">
+<form class="login" method="post">
+  <h1>CS-CRM</h1>
+  <p>{{ dealer_name }}</p>
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="field"><label for="u">Username</label><input type="text" id="u" name="username" autofocus autocomplete="username" required></div>
+  <div class="field"><label for="p">Password</label><input type="password" id="p" name="password" autocomplete="current-password" required></div>
+  <button class="btn">Log in</button>
+</form>
+</body></html>

@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% from "_form.html" import sel, badge %}
+{% block title %}Leads{% endblock %}
+{% block content %}
+<div class="actions" style="margin-bottom:12px"><h1 style="margin:0;flex:1">Leads <span class="muted small">{{ "{:,}".format(total) }} found</span></h1>
+  <a class="btn sec" href="{{ url_for('leads.export', **args) }}">Export to Excel</a>
+  <a class="btn" href="{{ url_for('leads.new_lead') }}">+ New Lead</a></div>
+<form class="box bd filters" method="get">
+  <div class="f"><label>Search</label><input type="search" name="q" value="{{ args.q or '' }}" placeholder="Name, phone, lead #"></div>
+  <div class="f"><label>Status</label>{{ sel('stage', stages, args.stage, blank='All') }}</div>
+  <div class="f"><label>Hot/Warm/Cold</label>{{ sel('temperature', temps, args.temperature, blank='All') }}</div>
+  <div class="f"><label>Vehicle</label>{{ sel('vehicle', opts.vehicle, args.vehicle, blank='All') }}</div>
+  <div class="f"><label>Source</label>{{ sel('source', opts.source, args.source, blank='All') }}</div>
+  {% if is_manager() %}<div class="f"><label>Sales person</label><select name="agent"><option value="">All</option><option value="none" {{ 'selected' if args.agent=='none' }}>Unassigned</option>
+    {% for a in agents %}<option value="{{ a.id }}" {{ 'selected' if args.agent==a.id|string }}>{{ a.full_name }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="f"><label>From</label><input type="date" name="from" value="{{ args['from'] or '' }}"></div>
+  <div class="f"><label>To</label><input type="date" name="to" value="{{ args.to or '' }}"></div>
+  <div class="f"><label>Follow-up</label><select name="fu"><option value="">Any</option>
+    {% for k,v in [('overdue','Overdue'),('today','Due today'),('upcoming','Upcoming')] %}<option value="{{ k }}" {{ 'selected' if args.fu==k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="f" style="flex:0 0 auto"><label class="checks"><input type="checkbox" name="open" value="1" {{ 'checked' if args.open=='1' }}> Open only</label></div>
+  <div class="actions"><button class="btn">Filter</button><a class="btn sec" href="{{ url_for('leads.list_leads') }}">Clear</a></div>
+</form>
+<form method="post" action="{{ url_for('leads.bulk_assign') }}" class="box">
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ request.full_path }}">
+{% if is_manager() %}<div class="hd"><span class="muted small">Ticked leads:</span>
+  <select name="assign_to" style="max-width:200px"><option value="">Assign to…</option>{% for a in agents %}<option value="{{ a.id }}">{{ a.full_name }}</option>{% endfor %}</select>
+  <select name="set_stage" style="max-width:180px"><option value="">Set status…</option>{% for s in stages %}<option>{{ s }}</option>{% endfor %}</select>
+  <label class="checks small" style="margin:0"><input type="checkbox" name="all_matching" value="1"> all {{ "{:,}".format(total) }} matching leads, not just ticked</label>
+  <input type="hidden" name="filter_qs" value="{{ request.query_string.decode() }}">
+  <button class="btn sm sec" onclick="return confirm('Update these leads?')">Apply</button></div>{% endif %}
+<div class="scroll"><table class="tbl">
+<thead><tr>{% if is_manager() %}<th><input type="checkbox" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked)"></th>{% endif %}
+<th>Lead #</th><th>Date</th><th>Customer</th><th>Phone</th><th>Vehicle</th><th>Source</th><th>Status</th><th>Temp</th><th>Sales person</th><th>Next follow-up</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr>{% if is_manager() %}<td><input type="checkbox" class="pick" name="ids" value="{{ r.id }}"></td>{% endif %}
+<td class="nowrap"><a href="{{ url_for('leads.view_lead', lead_id=r.id) }}">{{ r.lead_no }}</a></td>
+<td class="nowrap">{{ r.inquiry_date|d }}</td>
+<td><a href="{{ url_for('leads.view_lead', lead_id=r.id) }}"><b>{{ r.customer_name }}</b></a>{% if r.city %}<div class="muted small">{{ r.city }}</div>{% endif %}</td>
+<td class="nowrap">{{ r.phone1 }}</td><td>{{ r.vehicle or '' }}</td><td class="small">{{ r.sources or '' }}</td>
+<td>{{ badge(r.stage) }}</td><td>{{ badge(r.temperature) }}</td><td>{{ r.agent or '—' }}</td>
+<td class="nowrap {{ 'overdue' if r.next_followup and r.next_followup < today else ('due-today' if r.next_followup == today) }}">{{ r.next_followup|d }}</td></tr>
+{% else %}<tr><td colspan="11" class="muted" style="padding:24px;text-align:center">No leads match these filters.</td></tr>{% endfor %}
+</tbody></table></div>
+</form>
+{% if pages > 1 %}<div class="pager">
+  {% if page > 1 %}<a class="btn sec sm" href="{{ url_for('leads.list_leads', page=page-1, **args) }}">‹ Prev</a>{% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn sec sm" href="{{ url_for('leads.list_leads', page=page+1, **args) }}">Next ›</a>{% endif %}
+</div>{% endif %}
+{% endblock %}

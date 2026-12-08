@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% macro std(rows, extra=false) %}
+<div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th class="num">Leads</th><th class="num">Open</th><th class="num">Hot</th><th class="num">Matured</th><th class="num">Lost</th><th class="num">Conversion</th>
+{% if extra %}<th class="num">Follow-ups logged</th><th class="num">Overdue now</th><th class="num">PBOs</th><th class="num">Deliveries</th>{% endif %}</tr></thead><tbody>
+{% for x in rows %}<tr><td><b>{{ x.name }}</b></td><td class="num">{{ x.leads }}</td><td class="num">{{ x.open }}</td><td class="num">{{ x.hot }}</td><td class="num">{{ x.matured }}</td><td class="num">{{ x.lost }}</td><td class="num">{{ x.conv }}%</td>
+{% if extra %}<td class="num">{{ x.followups or 0 }}</td><td class="num {{ 'overdue' if x.overdue }}">{{ x.overdue or 0 }}</td><td class="num">{{ x.pbo or 0 }}</td><td class="num">{{ x.deliv or 0 }}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="11" class="muted" style="text-align:center;padding:18px">No leads in this period.</td></tr>{% endfor %}</tbody></table></div>
+{% endmacro %}
+{% block content %}
+<div class="actions" style="margin-bottom:12px"><h1 style="margin:0;flex:1">Reports</h1>
+<a class="btn sec" href="{{ url_for('reports.export', **{'from': r.start, 'to': r.end}) }}">Export all to Excel</a></div>
+<form class="box bd filters" method="get"><input type="hidden" name="tab" value="{{ tab }}">
+  <div class="f"><label>From</label><input type="date" name="from" value="{{ r.start }}"></div>
+  <div class="f"><label>To</label><input type="date" name="to" value="{{ r.end }}"></div>
+  <div class="actions"><button class="btn">Run</button></div>
+  <div class="f muted" style="align-self:center">{{ "{:,}".format(r.total) }} leads in period</div>
+</form>
+{% set tabs = [('source','By source'),('agent','By sales person'),('vehicle','By vehicle'),('lost','Lost reasons'),('matrix','Sources by month')] %}
+<div class="tabs">{% for k, n in tabs %}<a href="{{ url_for('reports.reports', tab=k, **{'from': r.start, 'to': r.end}) }}" class="{{ 'on' if tab==k }}">{{ n }}</a>{% endfor %}</div>
+<div class="box">
+{% if tab == 'source' %}{{ std(r.sources) }}<p class="bd small muted">A lead with two sources (e.g. "Board Call, Black Hound") counts once for each source.</p>
+{% elif tab == 'agent' %}{{ std(r.agents, true) }}
+{% elif tab == 'vehicle' %}{{ std(r.vehicles) }}
+{% elif tab == 'lost' %}<table class="tbl"><thead><tr><th>Reason</th><th class="num">Leads</th></tr></thead><tbody>
+  {% for k, n in r.lost %}<tr><td>{{ k }}</td><td class="num">{{ n }}</td></tr>{% else %}<tr><td colspan="2" class="muted">No lost leads in this period.</td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="scroll"><table class="tbl"><thead><tr><th>Source · {{ r.year }}</th>{% for m in r.months %}<th class="num">{{ m }}</th>{% endfor %}<th class="num">Total</th></tr></thead><tbody>
+  {% for k, v in r.matrix.items() %}<tr><td><b>{{ k }}</b></td>{% for n in v %}<td class="num">{{ n or '' }}</td>{% endfor %}<td class="num"><b>{{ v|sum }}</b></td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+</div>
+{% endblock %}

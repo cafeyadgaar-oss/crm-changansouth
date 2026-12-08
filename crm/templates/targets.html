@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Targets{% endblock %}
+{% block content %}
+<h1>Monthly targets</h1>
+<form method="get" class="actions" style="margin-bottom:14px">
+  <select name="month" style="width:auto">{% for m in month_names %}<option value="{{ loop.index }}" {{ 'selected' if loop.index==month }}>{{ m }}</option>{% endfor %}</select>
+  <select name="year" style="width:auto">{% for y in range(2025, 2031) %}<option {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}</select>
+  <button class="btn sec">Load</button>
+</form>
+<form method="post" class="box" style="max-width:560px">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="month" value="{{ month }}">
+  <div class="hd"><h2>{{ month_names[month-1] }} {{ year }}</h2></div>
+  <table class="tbl"><thead><tr><th>Vehicle</th><th style="width:140px">Target (units)</th></tr></thead><tbody>
+  {% for v in vehicles %}<tr><td>{{ v }}</td><td><input type="number" min="0" name="t_{{ v }}" value="{{ cur.get(v, 0) }}"></td></tr>{% endfor %}
+  </tbody></table>
+  <div class="bd"><button class="btn">Save targets</button></div>
+</form>
+{% endblock %}

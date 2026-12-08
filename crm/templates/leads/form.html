@@ -1,0 +1,91 @@
+{% extends "base.html" %}{% from "_form.html" import sel %}
+{% block title %}{{ 'Edit lead' if editing else 'Lead Form' }}{% endblock %}
+{% block content %}
+<h1>{% if editing %}Edit lead <span class="muted">{{ lead.lead_no }}</span>{% else %}Lead Form{% endif %}</h1>
+<form method="post" class="box" id="leadform">
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<div class="bd">
+<div class="grid g2">
+  <!-- left: required, like the OEM form -->
+  <div class="grid">
+    <div class="field"><label><span class="req">*</span>Customer Type:</label>{{ sel('customer_type', opts.customer_type, lead.customer_type, req=true) }}</div>
+    <div class="field"><label><span class="req">*</span>Mobile/Phone Number: <span class="hint">(Format: 03001234567 or 923001234567)</span></label>
+      <input type="text" name="phone1" id="phone1" value="{{ lead.phone1 or '' }}" placeholder="03001234567" required inputmode="tel" autocomplete="off">
+      <div id="dupbox"></div></div>
+    <div class="field"><label>Second Phone Number:</label><input type="text" name="phone2" value="{{ lead.phone2 or '' }}" inputmode="tel"></div>
+    <div class="field"><label><span class="req">*</span>Customer Name:</label><input type="text" name="customer_name" value="{{ lead.customer_name or '' }}" required style="text-transform:uppercase"></div>
+    <div class="field"><label><span class="req">*</span>Residential City:</label>{{ sel('city', opts.city, lead.city, req=true) }}</div>
+    <div class="field"><label><span class="req">*</span>Interested Vehicle:</label>{{ sel('vehicle', opts.vehicle, lead.vehicle, req=true) }}</div>
+    <div class="grid g2">
+      <div class="field"><label><span class="req">*</span>Status:</label>{{ sel('stage', stages, lead.stage, blank=None, req=true) }}</div>
+      <div class="field"><label>Hot / Warm / Cold:</label>{{ sel('temperature', temps, lead.temperature) }}</div>
+      <div class="field" id="lostwrap"><label>Lost Reason:</label>{{ sel('lost_reason', opts.lost_reason, lead.lost_reason) }}</div>
+      <div class="field"><label>Status's Remarks:</label><input type="text" name="status_remarks" value="{{ lead.status_remarks or '' }}"></div>
+      <div class="field"><label>Next follow-up: <span class="hint">(By default next 3 days)</span></label><input type="date" name="next_followup" value="{{ lead.next_followup or '' }}"></div>
+      <div class="field"><label>Inquiry Date:</label><input type="date" name="inquiry_date" value="{{ lead.inquiry_date or '' }}"></div>
+    </div>
+    {% if is_manager() %}
+    <div class="field"><label>Sales Person:</label>
+      <select name="assigned_to"><option value="">Unassigned</option>
+      {% for a in agents %}<option value="{{ a.id }}" {{ 'selected' if a.id == lead.assigned_to }}>{{ a.full_name }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="field"><label>Remarks:</label><textarea name="remarks">{{ lead.remarks or '' }}</textarea></div>
+    {% if not editing %}<div class="field"><label>First call note:</label><textarea name="first_note" placeholder="What did the customer ask about? (saved as the first follow-up)"></textarea></div>{% endif %}
+  </div>
+  <!-- right: optional -->
+  <div class="grid">
+    <div class="field"><label>Email Address: <span class="hint" style="background:#ff0;color:#d00">Don't have email? Enter "no_email@dealershipname.com"</span></label><input type="email" name="email" value="{{ lead.email or '' }}"></div>
+    <div class="field"><label>Nature Of Work:</label>{{ sel('nature_of_work', opts.nature_of_work, lead.nature_of_work) }}</div>
+    <div class="field"><label>Profession:</label>{{ sel('profession', opts.profession, lead.profession) }}</div>
+    <div class="field"><label>Date of Birth:</label><input type="date" name="dob" value="{{ lead.dob or '' }}"></div>
+    <div class="field"><label>Existing Vehicle:</label><input type="text" name="existing_vehicle" value="{{ lead.existing_vehicle or '' }}"></div>
+    <div class="field"><label>Competitor Vehicle:</label><input type="text" name="competitor_vehicle" value="{{ lead.competitor_vehicle or '' }}"></div>
+    <div class="field"><label>Source: <span class="muted small">(tick all that apply)</span></label>
+      {% set cur_src = (lead.sources or '').split(', ') %}
+      <div class="checks">{% for s in opts.source %}<label><input type="checkbox" name="sources" value="{{ s }}" {{ 'checked' if s in cur_src }}> {{ s }}</label>{% endfor %}
+      {% for s in cur_src if s and s not in opts.source %}<label><input type="checkbox" name="sources" value="{{ s }}" checked> {{ s }}</label>{% endfor %}</div></div>
+    <div class="field"><label>Campaign:</label>{{ sel('campaign', opts.campaign, lead.campaign) }}</div>
+    <div class="grid g2">
+      <div class="field"><label>Mode Of Payment:</label>{{ sel('payment_mode', opts.payment_mode, lead.payment_mode) }}</div>
+      <div class="field"><label>Purchase Plan:</label><input type="text" name="purchase_plan" value="{{ lead.purchase_plan or '' }}" placeholder="e.g. within a month"></div>
+    </div>
+    <div class="field"><label>DMS Inquiry #:</label><input type="text" name="dms_inquiry_no" value="{{ lead.dms_inquiry_no or '' }}" placeholder="Inquiry number in the OEM DMS"></div>
+    <h2 style="margin-top:8px">Test Drive <span class="hint" style="font-size:12px">(Optional)</span></h2>
+    <div class="grid g2">
+      <div class="field"><label class="checks"><input type="checkbox" name="test_drive" value="1" {{ 'checked' if lead.test_drive }}> Test drive taken</label></div>
+      <div class="field"><label>Test Drive Date:</label><input type="date" name="test_drive_date" value="{{ lead.test_drive_date or '' }}"></div>
+    </div>
+  </div>
+</div>
+{% if dups %}
+<div class="dup"><b>Same mobile number already in the CRM:</b>
+  <ul>{% for d in dups %}<li><a href="{{ url_for('leads.view_lead', lead_id=d.id) }}" target="_blank">{{ d.lead_no }}</a> · {{ d.customer_name }} · {{ d.inquiry_date|d }} · {{ d.vehicle or '' }} · {{ d.stage }} · {{ d.agent or 'Unassigned' }}</li>{% endfor %}</ul>
+  {% if not editing %}<label class="checks"><input type="checkbox" name="confirm_dup" value="1"> Save anyway, this is a new inquiry</label>{% endif %}
+</div>
+{% endif %}
+</div>
+<div class="bd actions" style="border-top:1px solid var(--line)">
+  <button class="btn">{{ 'Save changes' if editing else 'Save lead' }}</button>
+  <a class="btn sec" href="{{ url_for('leads.view_lead', lead_id=lead.id) if editing else url_for('leads.list_leads') }}">Cancel</a>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const stage=document.getElementById('stage'), lw=document.getElementById('lostwrap');
+  function upd(){ lw.style.display = stage.value==='Lost' ? '' : 'none'; }
+  stage.addEventListener('change',upd); upd();
+  const ph=document.getElementById('phone1'), box=document.getElementById('dupbox');
+  ph.addEventListener('blur',async()=>{
+    box.innerHTML='';
+    if(ph.value.replace(/\D/g,'').length<10) return;
+    const r=await fetch('{{ url_for("leads.check_phone") }}?phone='+encodeURIComponent(ph.value){% if editing %}+'&exclude={{ lead.id }}'{% endif %});
+    const rows=await r.json(); if(!rows.length) return;
+    const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    box.innerHTML='<div class="dup"><b>This number is already in the CRM:</b><ul>'+rows.map(x=>
+      `<li><a href="/leads/${x.id}" target="_blank">${esc(x.lead_no)}</a> · ${esc(x.name)} · ${esc(x.date)} · ${esc(x.vehicle)} · ${esc(x.stage)} · ${esc(x.agent||'Unassigned')}</li>`).join('')+'</ul></div>';
+  });
+})();
+</script>
+{% endblock %}

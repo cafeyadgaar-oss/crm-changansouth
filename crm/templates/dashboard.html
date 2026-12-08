@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<form method="get" class="actions" style="justify-content:flex-end;margin-bottom:16px">
+  {% if is_manager() %}<select name="agent" style="width:auto"><option value="">All sales people</option>
+    {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if agent==u.id|string }}>{{ u.full_name }}</option>{% endfor %}</select>{% endif %}
+  <select name="month" style="width:auto">{% for m in month_names %}<option value="{{ loop.index }}" {{ 'selected' if loop.index==month }}>{{ m }}</option>{% endfor %}</select>
+  <select name="year" style="width:auto">{% for y in range(2025, 2031) %}<option {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}</select>
+  <button class="btn">Go</button>
+</form>
+{% set ag = {'agent': agent} if agent and is_manager() else {} %}
+<div class="cards">
+  <a class="card c-blue" href="{{ url_for('leads.list_leads', open=1, **ag) }}">{{ icon('chart') }}<div class="n">{{ "{:,}".format(cards.open) }}</div><div class="t">Open Leads</div></a>
+  <a class="card c-red" href="{{ url_for('leads.queue', **ag) }}">{{ icon('bell') }}<div class="n">{{ "{:,}".format(cards.due) }}</div><div class="t">Follow-ups Due</div></a>
+  <a class="card c-purple" href="{{ url_for('leads.list_leads', open=1, temperature='Hot', **ag) }}">{{ icon('fire') }}<div class="n">{{ cards.hot }}</div><div class="t">Hot Leads</div></a>
+  {% set mr = {'from': month_first, 'to': month_last} %}{% set _x = mr.update(ag) %}
+  <a class="card c-navy" href="{{ url_for('leads.list_leads', **mr) }}">{{ icon('users') }}<div class="n">{{ "{:,}".format(cards.new) }}</div><div class="t">New Leads ({{ month_names[month-1][:3] }})</div></a>
+  <a class="card c-cyan" href="{{ url_for('bookings.list_bookings', month=ym) }}">{{ icon('bag') }}<div class="n">{{ cards.pbo }}</div><div class="t">Total PBO</div></a>
+  <a class="card c-green" href="{{ url_for('bookings.list_bookings', month=ym, status='Released') }}">{{ icon('check') }}<div class="n">{{ cards.released }}</div><div class="t">Released PBO</div></a>
+  <a class="card c-orange" href="{{ url_for('bookings.list_bookings', month=ym, status='Unreleased') }}">{{ icon('pause') }}<div class="n">{{ cards.unreleased }}</div><div class="t">UnReleased PBO</div></a>
+  <a class="card c-red" href="{{ url_for('bookings.list_bookings', month=ym, status='Cancelled') }}" style="background:#c0392b">{{ icon('x') }}<div class="n">{{ cards.cancelled }}</div><div class="t">Cancelled PBO</div></a>
+  <a class="card c-teal" href="{{ url_for('bookings.list_bookings', view='invoiced') }}">{{ icon('file') }}<div class="n">{{ cards.invoices }}</div><div class="t">Invoices</div></a>
+  <a class="card c-green" href="{{ url_for('bookings.deliveries', month=ym) }}" style="background:#1e8449">{{ icon('truck') }}<div class="n">{{ cards.delivered }}</div><div class="t">Deliveries</div></a>
+</div>
+
+<div class="box"><div class="hd"><h2>NEW ORDER · Actual vs Target</h2><span class="muted small">Act = PBOs booked (not cancelled){% if not agent %} · targets set under Targets{% endif %}</span></div>
+<div class="bd flush scroll"><table class="tbl grid-tbl">
+<thead><tr><th rowspan="2" style="text-align:left;min-width:200px">Vehicle</th>{% for k, name in month_keys %}<th colspan="6">{{ name }}</th>{% endfor %}</tr>
+<tr class="sub">{% for k, name in month_keys %}<th>Act</th><th>Tgt</th><th>Ind%</th><th>Corp%</th><th>Bank%</th><th>Gov%</th>{% endfor %}</tr></thead>
+<tbody>{% for v, months in grid.items() %}<tr><td class="veh">{{ v|upper }}</td>
+{% for k, name in month_keys %}{% set c = months.get(k, {'act':0,'tgt':0,'ind':0,'corp':0,'bank':0,'gov':0}) %}
+<td class="act">{{ c.act }}</td><td class="act">{{ c.tgt }}</td>
+{% for p in ['ind','corp','bank','gov'] %}<td class="pc">{{ ((100*c[p]/c.act)|round|int) if c.act else 0 }}</td>{% endfor %}{% endfor %}</tr>{% endfor %}</tbody>
+<tfoot><tr><td class="veh">TOTAL</td>{% for k, name in month_keys %}<td>{{ totals[k].act }}</td><td>{{ totals[k].tgt }}</td><td colspan="4">{{ ((100*totals[k].act/totals[k].tgt)|round|int ~ '% of target') if totals[k].tgt else '' }}</td>{% endfor %}</tr></tfoot>
+</table></div></div>
+
+<div class="grid g3">
+  <div class="box"><div class="hd"><h2>Leads by source · {{ month_names[month-1] }}</h2></div><div class="bd bars">
+    {% set mx = (by_source|map(attribute='n')|max) if by_source else 1 %}
+    {% for r in by_source %}<div class="row"><span>{{ r.src }}</span><span class="bar"><i style="width:{{ (100*r.n/mx)|round }}%"></i></span><b>{{ r.n }}</b></div>{% else %}<p class="muted">No leads this month.</p>{% endfor %}</div></div>
+  <div class="box"><div class="hd"><h2>Leads by vehicle · {{ month_names[month-1] }}</h2></div><div class="bd bars">
+    {% set mx = (by_vehicle|map(attribute='n')|max) if by_vehicle else 1 %}
+    {% for r in by_vehicle %}<div class="row"><span>{{ r.v }}</span><span class="bar"><i style="width:{{ (100*r.n/mx)|round }}%;background:var(--green)"></i></span><b>{{ r.n }}</b></div>{% else %}<p class="muted">No leads this month.</p>{% endfor %}</div></div>
+  <div class="box"><div class="hd"><h2>Status of {{ month_names[month-1] }} leads</h2></div><div class="bd bars">
+    {% set mx = (by_stage.values()|max) if by_stage else 1 %}
+    {% for s in stages if by_stage.get(s) %}<div class="row"><span>{{ s }}</span><span class="bar"><i style="width:{{ (100*by_stage[s]/mx)|round }}%;background:var(--orange)"></i></span><b>{{ by_stage[s] }}</b></div>{% else %}<p class="muted">No leads this month.</p>{% endfor %}
+    {% if cards.new %}<p class="small muted" style="margin-top:12px">Conversion: <b>{{ (100*cards.matured/cards.new)|round(1) }}%</b> matured</p>{% endif %}</div></div>
+</div>
+{% endblock %}

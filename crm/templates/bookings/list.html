@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_form.html" import sel, badge %}
+{% block title %}PBO / Bookings{% endblock %}
+{% block content %}
+<div class="actions" style="margin-bottom:12px"><h1 style="margin:0;flex:1">PBO / Bookings <span class="muted small">{{ rows|length }}{{ '+' if rows|length==500 }} shown</span></h1>
+<a class="btn" href="{{ url_for('bookings.new_booking') }}">+ New PBO</a></div>
+<form class="box bd filters" method="get">
+  <div class="f"><label>Search</label><input type="search" name="q" value="{{ args.q or '' }}" placeholder="Name, PBO #, invoice #, phone"></div>
+  <div class="f"><label>Status</label>{{ sel('status', statuses, args.status, blank='All') }}</div>
+  <div class="f"><label>Vehicle</label>{{ sel('vehicle', vehicles, args.vehicle, blank='All') }}</div>
+  <div class="f"><label>Booking month</label><input type="month" name="month" value="{{ args.month or '' }}"></div>
+  <div class="f"><label>Show</label><select name="view"><option value="">All</option><option value="invoiced" {{ 'selected' if args.view=='invoiced' }}>Invoiced only</option></select></div>
+  <div class="actions"><button class="btn">Filter</button><a class="btn sec" href="{{ url_for('bookings.list_bookings') }}">Clear</a></div>
+</form>
+<div class="box scroll"><table class="tbl">
+<thead><tr><th>PBO #</th><th>Booking date</th><th>Customer</th><th>Vehicle</th><th>Payment</th><th class="num">Received</th><th>Status</th><th>Invoice</th><th>Delivery</th><th>Sales person</th></tr></thead>
+<tbody>{% for b in rows %}
+<tr><td class="nowrap"><a href="{{ url_for('bookings.edit_booking', bid=b.id) }}">{{ b.pbo_no }}</a></td><td>{{ b.booking_date|d }}</td>
+<td><b>{{ b.customer_name }}</b><div class="muted small">{{ b.phone or '' }}</div></td>
+<td>{{ b.vehicle }}<div class="muted small">{{ b.variant or '' }} {{ b.color or '' }}</div></td><td class="small">{{ b.payment_mode or '' }}{% if b.bank_name %}<br>{{ b.bank_name }}{% endif %}</td>
+<td class="num">{{ b.amount_received|money }}</td><td>{{ badge(b.status) }}</td>
+<td class="small">{{ b.invoice_no or '' }}<br>{{ b.invoice_date|d }}</td><td>{{ b.delivery_date|d }}</td><td>{{ b.salesperson or '—' }}</td></tr>
+{% else %}<tr><td colspan="10" class="muted" style="text-align:center;padding:24px">No bookings yet. Open a lead and click "Create PBO".</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1>Users</h1>
+<div class="flash info small"><b>Agent</b>: sees and edits only their own leads and PBOs. <b>Manager</b>: sees everything, reassigns leads, sets targets. <b>Admin</b>: everything plus users and dropdown lists.</div>
+<div class="box"><div class="hd"><h2>Add user</h2></div>
+<form method="post" class="bd filters"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="f"><label>Full name</label><input type="text" name="full_name" required></div>
+  <div class="f"><label>Username</label><input type="text" name="username" required autocomplete="off"></div>
+  <div class="f"><label>Role</label><select name="role">{% for r in roles %}<option {{ 'selected' if r=='agent' }}>{{ r }}</option>{% endfor %}</select></div>
+  <div class="f"><label>Temporary password</label><input type="text" name="password" required minlength="6" autocomplete="off"></div>
+  <input type="hidden" name="active" value="1"><div class="actions"><button class="btn">Add user</button></div>
+</form></div>
+<div class="box scroll"><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Active</th><th>Reset password</th><th class="num">Open leads</th><th></th></tr></thead><tbody>
+{% for u in rows %}{% set f = 'u' ~ u.id %}<tr>
+<td><input form="{{ f }}" type="text" name="full_name" value="{{ u.full_name }}"></td><td><input form="{{ f }}" type="text" name="username" value="{{ u.username }}"></td>
+<td><select form="{{ f }}" name="role">{% for r in roles %}<option {{ 'selected' if r==u.role }}>{{ r }}</option>{% endfor %}</select></td>
+<td><input form="{{ f }}" type="checkbox" name="active" value="1" {{ 'checked' if u.active }}></td>
+<td><input form="{{ f }}" type="text" name="password" placeholder="leave blank to keep" autocomplete="off"></td>
+<td class="num"><a href="{{ url_for('leads.list_leads', agent=u.id, open=1) }}">{{ u.open_leads }}</a></td>
+<td><button form="{{ f }}" class="btn sm">Save</button></td></tr>{% endfor %}
+</tbody></table></div>
+{% for u in rows %}<form id="u{{ u.id }}" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ u.id }}"></form>{% endfor %}
+{% endblock %}
