@@ -1,0 +1,39 @@
+CS-CRM - DESKTOP TEST VERSION
+=============================
+
+START IT
+1. Install Python once (if it isn't installed already): https://www.python.org/downloads/
+   During setup, TICK "Add python.exe to PATH".
+2. Double-click "Start CRM.bat".
+   The first time takes 1-2 minutes, because it downloads Flask and openpyxl (needs internet).
+3. Your browser opens at http://127.0.0.1:5000
+   Keep the black window open while you use the CRM. Close it to stop.
+
+LOG IN
+- Admin:   username  admin   password  admin123   (it asks you to choose a new password)
+- Sales people: the usernames and temporary passwords are in  instance\new_user_passwords.csv
+  Delete that file after you have handed the passwords out.
+
+YOUR DATA
+- All 3,322 inquiries from the master sheet are already imported.
+- Everything is saved in  instance\crm.db  . To start over with clean data, close the CRM,
+  delete crm.db, then run (in this folder):
+      .venv\Scripts\python -m scripts.import_inquiries "path\to\your-sheet.xlsx"
+- instance\import_report.txt lists every name, vehicle, source and date the import cleaned up.
+
+LET OTHER PCs TEST IT
+- Double-click "Start CRM on network.bat" instead. The window shows an address like
+  http://192.168.1.20:5000 . Open that on the other PCs (they must be on the same Wi-Fi/LAN).
+  If Windows asks about the firewall, click Allow.
+
+MAKING CHANGES
+- Screens:  crm\templates\   (HTML)      Colours/layout: crm\static\style.css
+- Logic:    crm\leads.py, crm\bookings.py, crm\dashboard.py, crm\reports.py, crm\admin.py
+- Save the file and refresh the browser; the CRM reloads by itself.
+- Dropdown values (vehicles, sources, cities, banks...) can be changed in the CRM itself
+  under Admin > Dropdown Lists, with no code changes.
+
+WHEN YOU ARE READY FOR PYTHONANYWHERE
+- Upload your changed code to GitHub (cafeyadgaar-oss/crm-changansouth), or send it to Claude.
+- Upload instance\crm.db too if you want to keep the test data you entered.
+- Follow README.md, section "Put it online".

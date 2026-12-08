@@ -1,5 +1,6 @@
 """Changan South CRM - Flask application factory."""
 import os
+import secrets
 from datetime import timedelta
 
 from flask import Flask, g, session, render_template, request, redirect, url_for, flash, Blueprint
@@ -65,6 +66,15 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+    if not os.environ.get("SECRET_KEY") and not (test_config or {}).get("SECRET_KEY"):
+        # keep a random key next to the database so logins survive restarts
+        key_file = os.path.join(os.path.dirname(os.path.abspath(app.config["DATABASE"])), "secret_key")
+        os.makedirs(os.path.dirname(key_file), exist_ok=True)
+        if not os.path.exists(key_file):
+            with open(key_file, "w", encoding="utf-8") as f:
+                f.write(secrets.token_hex(32))
+        with open(key_file, encoding="utf-8") as f:
+            app.config["SECRET_KEY"] = f.read().strip()
 
     db.init_db(app)
     app.teardown_appcontext(db.close_db)
